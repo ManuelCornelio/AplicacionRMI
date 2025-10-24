@@ -1,0 +1,80 @@
+## Explicación del Programa de Calculadora RMI en Java
+
+Este programa implementa una calculadora distribuida utilizando Java RMI (Remote Method Invocation). RMI permite que un objeto que se ejecuta en una máquina virtual Java (JVM) invoque métodos de un objeto que se ejecuta en otra JVM, que puede estar en la misma máquina o en una máquina diferente.
+
+### Componentes Principales:
+
+La aplicación se compone de cuatro partes fundamentales:
+1.  **Interfaz Remota (`Calculadora.java`)**: Define el "contrato" de los servicios que el servidor ofrecerá a los clientes.
+2.  **Implementación Remota (`CalculadoraImpl.java`)**: Contiene la lógica real de los métodos definidos en la interfaz remota.
+3.  **Servidor RMI (`Servidor.java`)**: Se encarga de crear y registrar la implementación remota en el RMI Registry.
+4.  **Cliente RMI (`Cliente.java`)**: Busca el objeto remoto en el RMI Registry y llama a sus métodos.
+5.  **RMI Registry**: Un servicio de nombres que permite a los clientes buscar objetos remotos por su nombre.
+
+### 1. Interfaz Remota: `Calculadora.java`
+   **Ubicación**: `src/Calculadora.java`
+   **Propósito**: Declara los métodos que pueden ser invocados de forma remota.
+   **Características**:
+   -   Debe extender `java.rmi.Remote`.
+   -   Todos sus métodos deben declarar `throws java.rmi.RemoteException`.
+   **Métodos**: `sumar`, `restar`, `multiplicar`, `dividir`.
+
+```java
+public interface Calculadora extends Remote {
+    int sumar(int a, int b) throws RemoteException;
+    int restar(int a, int b) throws RemoteException;
+    int multiplicar(int a, int b) throws RemoteException;
+    double dividir(int a, int b) throws RemoteException;
+}
+```
+
+### 2. Implementación Remota: `CalculadoraImpl.java`
+   **Ubicación**: `src/CalculadoraImpl.java`
+   **Propósito**: Proporciona la lógica para los métodos declarados en la interfaz `Calculadora`.
+   **Características**:
+   -   Debe implementar la interfaz `Calculadora`.
+   -   Debe extender `java.rmi.server.UnicastRemoteObject` (o exportarse manualmente) para que sus instancias puedan ser objetos remotos.
+   -   El constructor debe lanzar `RemoteException`.
+   **Lógica**: Contiene las operaciones matemáticas básicas. Incluye un manejo específico para la división por cero, lanzando una `RemoteException`.
+
+### 3. Servidor RMI: `Servidor.java`
+   **Ubicación**: `src/Servidor.java`
+   **Propósito**: Inicia el servicio RMI y pone a disposición el objeto `CalculadoraImpl`.
+   **Pasos**:
+   1.  Crea una instancia de `CalculadoraImpl`.
+   2.  Crea o localiza el `RMI Registry` en un puerto específico (por defecto, 1099).
+   3.  Registra la instancia de `CalculadoraImpl` en el `Registry` bajo un nombre (`"Calculadora"`). Este nombre es clave para que los clientes puedan encontrar el objeto.
+   **Ejecución**: Debe ejecutarse antes que el cliente.
+
+### 4. Cliente RMI: `Cliente.java`
+   **Ubicación**: `src/Cliente.java`
+   **Propósito**: Se conecta al servidor RMI, obtiene una referencia al objeto remoto y llama a sus métodos.
+   **Pasos**:
+   1.  Obtiene una referencia al `RMI Registry` del servidor (especificando la dirección IP/hostname y el puerto).
+   2.  Busca el objeto remoto por su nombre (`"Calculadora"`) en el `Registry`. El objeto devuelto es un "stub" (un proxy local del objeto remoto).
+   3.  Realiza un "cast" del stub a la interfaz `Calculadora`.
+   4.  Permite al usuario interactuar con una calculadora a través de un menú.
+   **Validaciones en el Cliente**:
+   -   **Selección de Opción**: Asegura que el usuario ingrese un número válido (1-5) para la operación, repitiendo el menú hasta que sea correcto.
+   -   **Entrada de Números**: Valida que los números ingresados no comiencen con cero si tienen más de un dígito (ej. `05` es inválido, pero `0` es válido). También maneja entradas no numéricas.
+   -   **Manejo de Errores Remotos**: Captura `RemoteException` (como la de división por cero) y muestra un mensaje amigable al usuario.
+
+### Jerarquía de Objetos RMI (Concepto Clave)
+
+La jerarquía de clases en RMI es fundamental para entender cómo un objeto se convierte en remoto:
+
+`java.lang.Object`
+    `|`
+    `+-- java.rmi.server.RemoteObject`
+           `|`
+           `+-- java.rmi.server.UnicastRemoteObject`
+                   `|`
+                   `+-- CalculadoraImpl` (Tu clase de implementación remota)
+
+`UnicastRemoteObject` proporciona la funcionalidad base para que un objeto pueda ser exportado y esté disponible para invocaciones remotas.
+
+### Cómo Ejecutar el Programa:
+
+1.  **Compilar**: `javac -d bin/ src/*.java`
+2.  **Iniciar Servidor**: `java -cp bin/ Servidor` (en una terminal)
+3.  **Iniciar Cliente**: `java -cp bin/ Cliente` (en otra terminal)
